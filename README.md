@@ -41,20 +41,23 @@ publicar. Este README não afirma nenhuma atividade de aprendizagem além do que
 
 ## Status de verificação
 
-Esta seção descreve com exatidão o que foi e o que **não** foi verificado na geração (09/12/2026). Atualize-a depois de rodar o build.
+Esta seção descreve com exatidão o que foi e o que **não** foi verificado. Atualizada em 10/12/2026, após a execução do build local com Java 21.
 
 | Item | Situação |
 |---|---|
-| Compilação (`javac`, JDK 21) de `domain`, `application`, ferramentas `@Tool`, assistente/voz simulados e limitador de requisições | ✅ compilou |
-| **85 testes unitários** (JUnit 5 + Mockito + AssertJ) dessas camadas | ✅ 85 passaram, 0 falhas |
-| `./gradlew build` / `bootJar` completo | ⚠️ **não executado** — o ambiente de geração não alcança o Maven Central nem o Gradle Plugin Portal |
-| Camadas que dependem de Spring/JPA/Spring AI (controllers, filtros, adaptador JPA, configurações, adaptadores OpenAI) | ⚠️ escritas conforme a documentação do Spring AI 1.1, **não compiladas** no ambiente de geração |
-| Testes de integração (`@SpringBootTest`, `@DataJpaTest`) | ⚠️ escritos, **não executados** |
-| Chamadas reais à OpenAI (chat, Whisper, TTS) e `externalTest` | ⚠️ **não executados** (sem chave de API) |
-| Docker / Docker Compose | ⚠️ não executados |
+| Compilação completa do projeto com Java 21 e Gradle 8.14.3 | ✅ concluída |
+| `.\gradlew.bat build` / `bootJar` completo | ✅ **BUILD SUCCESSFUL** — 7 tarefas executadas |
+| **85 testes unitários** (JUnit 5 + Mockito + AssertJ) executados durante a geração | ✅ 85 passaram, 0 falhas no ambiente de geração |
+| Camadas que dependem de Spring/JPA/Spring AI | ✅ compilação completa confirmada pelo build local |
+| Resultado detalhado dos testes executados pelo Gradle | ⚠️ quantidade de testes e eventuais falhas ainda não conferidas no relatório |
+| Chamadas reais à OpenAI (chat, Whisper, TTS) e `externalTest` | ⚠️ não executados |
+| Docker / Docker Compose | ⚠️ não verificados independentemente |
 
-Os testes unitários foram executados com *stubs* mínimos das anotações `@Tool`/`@ToolParam` e do SLF4J (fora do repositório) apenas para
-compilar as ferramentas sem o Spring AI. **Primeira coisa a fazer:** `./gradlew build` e corrigir eventuais divergências de API.
+**Verificação local:** o comando `.\gradlew.bat build` foi executado com sucesso em ambiente Windows, utilizando Java 21 e Gradle 8.14.3. O Gradle concluiu as 7 tarefas sem erros.
+
+**Observação:** os 85 testes unitários mencionados acima foram executados originalmente com *stubs* mínimos das anotações `@Tool`/`@ToolParam` e do SLF4J, fora do repositório. Esse resultado não deve ser confundido com a quantidade de testes confirmados no build local.
+
+As chamadas reais à OpenAI e os testes independentes de Docker ainda precisam ser realizados separadamente.
 
 ## Funcionalidades
 
