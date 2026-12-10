@@ -39,25 +39,31 @@ Projeto idealizado e especificado por **Cauã Porto Bello**. A implementação i
 Claude (Anthropic)** a partir dessa especificação, incluindo testes e documentação. Cabe ao autor revisar, executar o build, ajustar e
 publicar. Este README não afirma nenhuma atividade de aprendizagem além do que o repositório de fato contém.
 
+
 ## Status de verificação
 
-Esta seção descreve com exatidão o que foi e o que **não** foi verificado. Atualizada em 10/12/2026, após a execução do build local com Java 21.
+Esta seção apresenta o estado das verificações realizadas localmente em 10/12/2026, utilizando Java 21 e Gradle 8.14.3.
 
 | Item | Situação |
 |---|---|
-| Compilação completa do projeto com Java 21 e Gradle 8.14.3 | ✅ concluída |
-| `.\gradlew.bat build` / `bootJar` completo | ✅ **BUILD SUCCESSFUL** — 7 tarefas executadas |
-| **85 testes unitários** (JUnit 5 + Mockito + AssertJ) executados durante a geração | ✅ 85 passaram, 0 falhas no ambiente de geração |
-| Camadas que dependem de Spring/JPA/Spring AI | ✅ compilação completa confirmada pelo build local |
-| Resultado detalhado dos testes executados pelo Gradle | ⚠️ quantidade de testes e eventuais falhas ainda não conferidas no relatório |
-| Chamadas reais à OpenAI (chat, Whisper, TTS) e `externalTest` | ⚠️ não executados |
+| Compilação completa do projeto com Java 21 | ✅ aprovada |
+| `.\gradlew.bat build` / `bootJar` | ✅ **BUILD SUCCESSFUL** — 7 tarefas executadas |
+| Testes automatizados registrados nos relatórios Gradle | ✅ **111 testes, 0 falhas, 0 erros e 0 ignorados** |
+| Testes unitários (JUnit 5, Mockito e AssertJ) | ✅ aprovados |
+| Testes de integração (`@SpringBootTest`, API, segurança e persistência) | ✅ aprovados nos relatórios apresentados |
+| Camadas Spring Boot, Spring Data JPA e Spring AI | ✅ compilação completa confirmada pelo build local |
+| Integrações reais com OpenAI (chat, Whisper e TTS) | ⚠️ não verificadas com chamadas reais |
+| `externalTest` | ⚠️ não executado |
 | Docker / Docker Compose | ⚠️ não verificados independentemente |
 
-**Verificação local:** o comando `.\gradlew.bat build` foi executado com sucesso em ambiente Windows, utilizando Java 21 e Gradle 8.14.3. O Gradle concluiu as 7 tarefas sem erros.
+**Verificação local:** o build completo foi executado com sucesso em ambiente Windows, utilizando Java 21 e Gradle 8.14.3.
 
-**Observação:** os 85 testes unitários mencionados acima foram executados originalmente com *stubs* mínimos das anotações `@Tool`/`@ToolParam` e do SLF4J, fora do repositório. Esse resultado não deve ser confundido com a quantidade de testes confirmados no build local.
+**Testes automatizados:** os relatórios XML do Gradle registram 111 testes distribuídos em 15 classes, todos sem falhas, erros ou testes ignorados. O comando `.\gradlew.bat test` retornou `UP-TO-DATE`, indicando que o Gradle reutilizou os resultados existentes, em vez de executar novamente as tarefas.
 
-As chamadas reais à OpenAI e os testes independentes de Docker ainda precisam ser realizados separadamente.
+**Observação:** os 85 testes unitários executados originalmente durante a geração com stubs mínimos não devem ser somados aos 111 testes registrados nos relatórios locais.
+
+As integrações reais com a OpenAI e a validação independente do ambiente Docker permanecem pendentes.
+
 
 ## Funcionalidades
 
