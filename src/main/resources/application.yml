@@ -1,0 +1,99 @@
+spring:
+  application:
+    name: bytebank-ai
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/bytebank}
+    username: ${DB_USERNAME:bytebank}
+    password: ${DB_PASSWORD:bytebank}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      # "update" mantem o projeto simples para fins educacionais.
+      # Em producao prefira Flyway/Liquibase + "validate".
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  servlet:
+    multipart:
+      max-file-size: ${AUDIO_MAX_FILE_SIZE:5MB}
+      max-request-size: ${AUDIO_MAX_REQUEST_SIZE:6MB}
+
+  ai:
+    # Desliga modelos que a aplicacao nao usa (evita criar clients sem necessidade).
+    model:
+      embedding: none
+      image: none
+      moderation: none
+    retry:
+      max-attempts: 3
+      on-client-errors: false
+      backoff:
+        initial-interval: 1000ms
+        multiplier: 2
+        max-interval: 8000ms
+    openai:
+      # NUNCA coloque a chave aqui. Use a variavel de ambiente OPENAI_API_KEY.
+      api-key: ${OPENAI_API_KEY:}
+      chat:
+        options:
+          model: ${OPENAI_CHAT_MODEL:gpt-4o-mini}
+          temperature: 0.0
+      audio:
+        transcription:
+          options:
+            model: ${OPENAI_TRANSCRIPTION_MODEL:whisper-1}
+            language: pt
+        speech:
+          options:
+            model: ${OPENAI_SPEECH_MODEL:gpt-4o-mini-tts}
+            voice: ${OPENAI_SPEECH_VOICE:alloy}
+            response-format: mp3
+
+bytebank:
+  timezone: America/Sao_Paulo
+  ai:
+    # openai | simulated
+    mode: ${BYTEBANK_AI_MODE:openai}
+  audio:
+    max-size: ${AUDIO_MAX_FILE_SIZE:5MB}
+  assistant:
+    max-message-length: 500
+    max-writes-per-request: 3
+  rate-limit:
+    enabled: true
+    requests-per-minute: ${RATE_LIMIT_PER_MINUTE:120}
+    ai-requests-per-minute: ${RATE_LIMIT_AI_PER_MINUTE:20}
+  security:
+    # Vazio = sem autenticacao (apenas desenvolvimento local).
+    api-key: ${BYTEBANK_API_KEY:}
+
+server:
+  port: 8080
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  level:
+    root: INFO
+    AUDIT: INFO

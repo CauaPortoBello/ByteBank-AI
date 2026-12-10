@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ByteBank AI — Assistente Financeiro</title>
+  <style>
+    :root {
+      --bg: #f4f6fa; --card: #ffffff; --text: #1b2330; --muted: #5d6b82; --border: #dde3ee;
+      --primary: #1f6feb; --primary-text: #ffffff; --income: #138a4d; --expense: #c4321f;
+      --bubble-user: #1f6feb; --bubble-bot: #eaf0fb; --warn-bg: #fff4d6; --warn-text: #7a5600;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f141c; --card: #171e29; --text: #e6ebf3; --muted: #93a0b5; --border: #263042;
+        --primary: #4c93ff; --primary-text: #0b1220; --income: #3ccf85; --expense: #ff7b68;
+        --bubble-user: #2f6fd6; --bubble-bot: #1f2a3b; --warn-bg: #3a2f10; --warn-text: #ffd479;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+    header { padding: 16px 20px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    header h1 { font-size: 1.15rem; margin: 0; }
+    header small { color: var(--muted); display: block; font-weight: 400; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; background: var(--bubble-bot); }
+    .badge.sim { background: var(--warn-bg); color: var(--warn-text); }
+    main { display: grid; gap: 16px; padding: 0 16px 24px; max-width: 1100px; margin: 0 auto; grid-template-columns: 1fr; }
+    @media (min-width: 900px) { main { grid-template-columns: 340px 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .card h2 { font-size: .95rem; margin: 0 0 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .stat span { display: block; font-size: .72rem; color: var(--muted); }
+    .stat strong { font-size: .95rem; }
+    .income { color: var(--income); } .expense { color: var(--expense); }
+    ul.tx { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+    ul.tx li { display: flex; justify-content: space-between; gap: 8px; font-size: .86rem; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    ul.tx li small { color: var(--muted); display: block; }
+    .chat { display: flex; flex-direction: column; min-height: 480px; }
+    #messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px 12px; max-height: 55vh; }
+    .msg { max-width: 85%; padding: 9px 13px; border-radius: 14px; white-space: pre-wrap; word-wrap: break-word; font-size: .93rem; line-height: 1.4; }
+    .msg.user { align-self: flex-end; background: var(--bubble-user); color: #fff; border-bottom-right-radius: 4px; }
+    .msg.bot { align-self: flex-start; background: var(--bubble-bot); border-bottom-left-radius: 4px; }
+    .msg.err { align-self: flex-start; background: var(--warn-bg); color: var(--warn-text); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chips button { font-size: .78rem; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; }
+    form.send { display: flex; gap: 8px; }
+    input[type=text], input[type=password] { flex: 1; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: .95rem; min-width: 0; }
+    button.primary { padding: 0 18px; border: 0; border-radius: 10px; background: var(--primary); color: var(--primary-text); font-weight: 600; cursor: pointer; }
+    button.ghost { padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    button.rec { border-color: var(--expense); color: var(--expense); }
+    .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; font-size: .85rem; color: var(--muted); }
+    .tools label { display: inline-flex; gap: 6px; align-items: center; }
+    #simBox { display: none; margin-top: 10px; }
+    .note { font-size: .75rem; color: var(--muted); margin-top: 10px; }
+    details { margin-top: 10px; font-size: .82rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ByteBank AI <small>Assistente financeiro por texto e voz — por Cauã Porto Bello</small></h1>
+    <span id="modeBadge" class="badge">verificando…</span>
+  </header>
+
+  <main>
+    <section class="card" aria-label="Resumo financeiro">
+      <h2>Resumo</h2>
+      <div class="stats">
+        <div class="stat"><span>Receitas (mês)</span><strong id="sIncome" class="income">—</strong></div>
+        <div class="stat"><span>Despesas (mês)</span><strong id="sExpense" class="expense">—</strong></div>
+        <div class="stat"><span>Saldo acumulado</span><strong id="sBalance">—</strong></div>
+      </div>
+      <ul class="tx" id="txList"></ul>
+      <details>
+        <summary>Chave de API (se configurada)</summary>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <input type="password" id="apiKey" placeholder="X-API-Key" autocomplete="off">
+          <button class="ghost" id="saveKey" type="button">Salvar</button>
+        </div>
+      </details>
+      <p class="note">Swagger: <a href="/swagger-ui.html">/swagger-ui.html</a></p>
+    </section>
+
+    <section class="card chat" aria-label="Conversa com o assistente">
+      <h2>Conversa</h2>
+      <div id="messages" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <form class="send" id="form">
+        <input type="text" id="input" maxlength="500" placeholder="Ex.: Gastei 50 reais com alimentação" autocomplete="off" required>
+        <button class="primary" id="sendBtn" type="submit">Enviar</button>
+      </form>
+      <div class="tools">
+        <button class="ghost" id="recBtn" type="button">🎙️ Gravar</button>
+        <label class="ghost" style="cursor:pointer">📁 Enviar áudio<input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg,.flac,.mp4" hidden></label>
+        <label><input type="checkbox" id="speech"> Responder em voz</label>
+      </div>
+      <div id="simBox">
+        <input type="text" id="simText" maxlength="500" placeholder="Modo simulado: texto que o áudio representa (nenhuma transcrição real)">
+      </div>
+      <p class="note" id="status"></p>
+    </section>
+  </main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  const fmtDate = iso => iso.split('-').reverse().join('/');
+  let simulated = false, recorder = null, chunks = [];
+
+  const headers = (extra = {}) => {
+    const key = sessionStorage.getItem('bytebankApiKey');
+    return key ? { ...extra, 'X-API-Key': key } : extra;
+  };
+  $('apiKey').value = sessionStorage.getItem('bytebankApiKey') || '';
+  $('saveKey').onclick = () => { sessionStorage.setItem('bytebankApiKey', $('apiKey').value.trim()); refresh(); };
+
+  function addMsg(text, cls) {
+    const div = document.createElement('div');
+    div.className = 'msg ' + cls;
+    div.textContent = text;
+    $('messages').appendChild(div);
+    $('messages').scrollTop = $('messages').scrollHeight;
+  }
+  const setBusy = busy => { $('sendBtn').disabled = busy; $('recBtn').disabled = busy; $('status').textContent = busy ? 'Processando…' : ''; };
+
+  async function api(path, options = {}) {
+    const res = await fetch(path, { ...options, headers: headers(options.headers || {}) });
+    if (!res.ok) {
+      let msg = 'Erro ' + res.status;
+      try { const body = await res.json(); msg = body.message + (body.details && body.details.length ? ' (' + body.details.join('; ') + ')' : ''); } catch (_) {}
+      throw new Error(msg);
+    }
+    return res;
+  }
+
+  async function refresh() {
+    try {
+      const [sum, bal, list] = await Promise.all([
+        api('/api/v1/finance/summary?period=THIS_MONTH').then(r => r.json()),
+        api('/api/v1/finance/balance').then(r => r.json()),
+        api('/api/v1/transactions?size=8').then(r => r.json())
+      ]);
+      $('sIncome').textContent = money.format(sum.totalIncome);
+      $('sExpense').textContent = money.format(sum.totalExpense);
+      $('sBalance').textContent = money.format(bal.balance);
+      $('sBalance').className = bal.balance >= 0 ? 'income' : 'expense';
+      const ul = $('txList'); ul.replaceChildren();
+      list.items.forEach(t => {
+        const li = document.createElement('li');
+        const left = document.createElement('div');
+        left.textContent = t.category;
+        const small = document.createElement('small');
+        small.textContent = fmtDate(t.date) + ' · ' + t.description;
+        left.appendChild(small);
+        const right = document.createElement('strong');
+        right.textContent = (t.type === 'DESPESA' ? '− ' : '+ ') + money.format(t.amount);
+        right.className = t.type === 'DESPESA' ? 'expense' : 'income';
+        li.append(left, right); ul.appendChild(li);
+      });
+    } catch (e) { $('status').textContent = e.message; }
+  }
+
+  async function loadStatus() {
+    try {
+      const s = await api('/api/v1/assistant/status').then(r => r.json());
+      simulated = s.simulated;
+      $('modeBadge').textContent = simulated ? 'MODO SIMULADO (sem IA real)' : 'IA real (OpenAI)';
+      $('modeBadge').classList.toggle('sim', simulated);
+      $('simBox').style.display = simulated ? 'block' : 'none';
+    } catch (e) { $('modeBadge').textContent = 'API indisponível'; }
+  }
+
+  async function playAndShow(res, userText) {
+    const reply = decodeURIComponent(res.headers.get('X-Reply-Text') || '');
+    const transcript = res.headers.get('X-Transcript');
+    if (transcript) addMsg('🎙️ ' + decodeURIComponent(transcript), 'user');
+    else if (userText) addMsg(userText, 'user');
+    addMsg(reply || '(resposta em áudio)', 'bot');
+    const blob = await res.blob();
+    const audio = new Audio(URL.createObjectURL(blob));
+    audio.play().catch(() => {});
+  }
+
+  async function sendText(text) {
+    setBusy(true);
+    try {
+      if ($('speech').checked) {
+        const res = await api('/api/v1/assistant/chat/speech', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text }) });
+        await playAndShow(res, text);
+      } else {
+        addMsg(text, 'user');
+        const data = await api('/api/v1/assistant/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text }) }).then(r => r.json());
+        addMsg(data.reply, 'bot');
+      }
+      refresh();
+    } catch (e) { addMsg(e.message, 'err'); }
+    setBusy(false);
+  }
+
+  async function sendAudio(blob, filename) {
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', blob, filename);
+      if (simulated && $('simText').value.trim()) fd.append('simulatedTranscript', $('simText').value.trim());
+      if ($('speech').checked) {
+        const res = await api('/api/v1/assistant/audio/speech', { method: 'POST', body: fd });
+        await playAndShow(res, null);
+      } else {
+        const data = await api('/api/v1/assistant/audio', { method: 'POST', body: fd }).then(r => r.json());
+        addMsg('🎙️ ' + data.transcript, 'user');
+        addMsg(data.reply, 'bot');
+      }
+      refresh();
+    } catch (e) { addMsg(e.message, 'err'); }
+    setBusy(false);
+  }
+
+  $('form').onsubmit = ev => { ev.preventDefault(); const t = $('input').value.trim(); if (!t) return; $('input').value = ''; sendText(t); };
+  $('file').onchange = ev => { const f = ev.target.files[0]; if (f) sendAudio(f, f.name); ev.target.value = ''; };
+
+  $('recBtn').onclick = async () => {
+    if (recorder) { recorder.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { addMsg('Seu navegador não suporta gravação de áudio.', 'err'); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const candidates = [['audio/webm;codecs=opus', 'webm'], ['audio/webm', 'webm'], ['audio/mp4', 'mp4'], ['audio/ogg;codecs=opus', 'ogg']];
+      const pick = candidates.find(c => MediaRecorder.isTypeSupported(c[0]));
+      recorder = pick ? new MediaRecorder(stream, { mimeType: pick[0] }) : new MediaRecorder(stream);
+      const ext = pick ? pick[1] : 'webm';
+      chunks = [];
+      recorder.ondataavailable = e => chunks.push(e.data);
+      recorder.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunks, { type: recorder.mimeType });
+        recorder = null;
+        $('recBtn').textContent = '🎙️ Gravar'; $('recBtn').classList.remove('rec');
+        sendAudio(blob, 'gravacao.' + ext);
+      };
+      recorder.start();
+      $('recBtn').textContent = '⏹️ Parar'; $('recBtn').classList.add('rec');
+    } catch (e) { addMsg('Não foi possível acessar o microfone.', 'err'); }
+  };
+
+  ['Gastei 50 reais com alimentação', 'Recebi 2500 reais de salário', 'Quanto gastei este mês?', 'Qual é meu saldo atual?', 'Mostre minhas últimas movimentações']
+    .forEach(text => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = text;
+      b.onclick = () => sendText(text); $('chips').appendChild(b);
+    });
+
+  addMsg('Olá! Registre receitas e despesas ou consulte seu saldo em linguagem natural — por texto ou voz.', 'bot');
+  loadStatus().then(refresh);
+})();
+</script>
+</body>
+</html>

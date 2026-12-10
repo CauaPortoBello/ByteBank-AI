@@ -1,0 +1,47 @@
+# ByteBank AI - PostgreSQL + aplicacao.
+# Uso:  cp .env.example .env  (preencha OPENAI_API_KEY)  &&  docker compose up --build
+# Somente o banco (para rodar a app pela IDE):  docker compose up -d db
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: bytebank-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-bytebank}
+      POSTGRES_USER: ${POSTGRES_USER:-bytebank}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bytebank}
+    ports:
+      - "5432:5432"
+    volumes:
+      - bytebank-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: bytebank-app
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-bytebank}
+      DB_USERNAME: ${POSTGRES_USER:-bytebank}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-bytebank}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-4o-mini}
+      OPENAI_TRANSCRIPTION_MODEL: ${OPENAI_TRANSCRIPTION_MODEL:-whisper-1}
+      OPENAI_SPEECH_MODEL: ${OPENAI_SPEECH_MODEL:-gpt-4o-mini-tts}
+      OPENAI_SPEECH_VOICE: ${OPENAI_SPEECH_VOICE:-alloy}
+      BYTEBANK_AI_MODE: ${BYTEBANK_AI_MODE:-openai}
+      BYTEBANK_API_KEY: ${BYTEBANK_API_KEY:-}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
+      AUDIO_MAX_FILE_SIZE: ${AUDIO_MAX_FILE_SIZE:-5MB}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-120}
+      RATE_LIMIT_AI_PER_MINUTE: ${RATE_LIMIT_AI_PER_MINUTE:-20}
+
+volumes:
+  bytebank-pgdata:

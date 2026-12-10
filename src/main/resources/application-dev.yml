@@ -1,0 +1,18 @@
+# Perfil "dev": executa SEM credenciais de IA e SEM Docker.
+#   - IA SIMULADA (regras locais). Nenhuma chamada a provedor externo e feita.
+#   - Banco H2 em memoria (modo PostgreSQL). Para usar PostgreSQL defina DB_URL/DB_USERNAME/DB_PASSWORD.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:h2:mem:bytebank;MODE=PostgreSQL;DB_CLOSE_DELAY=-1}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
+  ai:
+    model:
+      chat: none
+      audio:
+        transcription: none
+        speech: none
+
+bytebank:
+  ai:
+    mode: simulated
